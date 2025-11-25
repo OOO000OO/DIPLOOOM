@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Выход - SHMAvito{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <h4>Вы вышли из системы</h4>
+                <p>Спасибо за посещение!</p>
+                <a href="{% url 'ads:ad_list' %}" class="btn btn-primary">На главную</a>
+                <a href="{% url 'users:login' %}" class="btn btn-outline-primary">Войти снова</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Сообщения - SHMAvito{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1>Мои сообщения</h1>
+        
+        {% if conversations %}
+            <div class="list-group">
+                {% for conversation in conversations %}
+                    <a href="{% url 'messaging:conversation_detail' conversation.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h5 class="mb-1">
+                                {% for participant in conversation.participants.all %}
+                                    {% if participant != user %}
+                                        {{ participant.username }}
+                                    {% endif %}
+                                {% endfor %}
+                            </h5>
+                            <small>{{ conversation.updated_at|date:"d.m.Y H:i" }}</small>
+                        </div>
+                        <p class="mb-1">{{ conversation.ad.title }}</p>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <h3>Сообщений пока нет</h3>
+                <p class="text-muted">Начните общение с автором объявления</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

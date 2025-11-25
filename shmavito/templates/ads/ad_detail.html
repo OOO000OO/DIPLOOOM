@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ ad.title }} - SHMAvito{% endblock %}
+
+{% block content %}
+<div class="row fade-in-up">
+    <div class="col-lg-8">
+        <!-- Карточка объявления -->
+        <div class="card glass mb-4">
+            <div class="card-body">
+                <!-- Заголовок и статус -->
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div class="flex-grow-1">
+                        <h1 class="h2 mb-2 gradient-text">{{ ad.title }}</h1>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge badge-gradient">{{ ad.get_ad_type_display }}</span>
+                            <span class="badge bg-{% if ad.status == 'active' %}success{% else %}secondary{% endif %}">
+                                {{ ad.get_status_display }}
+                            </span>
+                            {% if ad.is_negotiable %}
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-chat-dots me-1"></i>Торг уместен
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Галерея изображений -->
+                {% if ad.images.all %}
+                    <div class="mb-4">
+                        <div id="adCarousel" class="carousel slide" data-bs-ride="carousel">
+                            <div class="carousel-inner rounded-3">
+                                {% for image in ad.images.all %}
+                                    <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                                        <img src="{{ image.image.url }}"
+                                             class="d-block w-100 rounded-3"
+                                             alt="{{ ad.title }} - изображение {{ forloop.counter }}"
+                                             style="max-height: 500px; object-fit: contain; background: var(--bg-dark);"
+                                             onerror="this.onerror=null; this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjUwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMzQzNTM5Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIyNCIgZmlsbD0iIzk0YTNiOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg=='">
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            {% if ad.images.count > 1 %}
+                                <button class="carousel-control-prev" type="button" data-bs-target="#adCarousel" data-bs-slide="prev">
+                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Previous</span>
+                                </button>
+                                <button class="carousel-control-next" type="button" data-bs-target="#adCarousel" data-bs-slide="next">
+                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Next</span>
+                                </button>
+                            {% endif %}
+                        </div>
+
+                        <!-- Миниатюры -->
+                        {% if ad.images.count > 1 %}
+                            <div class="row g-2 mt-3">
+                                {% for image in ad.images.all %}
+                                    <div class="col-3 col-md-2">
+                                        <img src="{{ image.image.url }}"
+                                             class="img-thumbnail rounded-2 {% if forloop.first %}active border-primary{% else %}border-secondary{% endif %}"
+                                             style="height: 80px; object-fit: cover; width: 100%; cursor: pointer; transition: all 0.3s ease;"
+                                             onclick="showSlide({{ forloop.counter0 }})"
+                                             alt="Миниатюра {{ forloop.counter }}"
+                                             onerror="this.onerror=null; this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYwIiBoZWlnaHQ9IjgwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMzNDM1MzkiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjOTRhM2I4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+Tm8gSW1hZ2U8L3RleHQ+PC9zdmc+'">
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <!-- Информация о изображениях -->
+                        <div class="mt-2 text-center">
+                            <small class="text-secondary">
+                                <i class="bi bi-image me-1"></i>
+                                Изображений: {{ ad.images.count }}
+                            </small>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 mb-4 bg-dark rounded-3">
+                        <i class="bi bi-image display-1 text-secondary"></i>
+                        <p class="text-secondary mt-3">Изображения не загружены</p>
+                    </div>
+                {% endif %}
+
+                <!-- Остальная часть шаблона без изменений -->
+                <!-- Цена и основная информация -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            {% if ad.price %}
+                                <span class="price display-6 fw-bold">{{ ad.price }} ₽</span>
+                            {% else %}
+                                <span class="text-warning h4">
+                                    <i class="bi bi-chat-dots me-2"></i>Цена договорная
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            <p class="mb-1">
+                                <i class="bi bi-tag me-2 text-primary"></i>
+                                <strong>Категория:</strong> {{ ad.category.name }}
+                            </p>
+                            <p class="mb-1">
+                                <i class="bi bi-geo-alt me-2 text-primary"></i>
+                                <strong>Местоположение:</strong> {{ ad.location }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="bg-dark rounded-3 p-3 h-100">
+                            <h6 class="text-secondary mb-3"><i class="bi bi-graph-up me-2"></i>Статистика</h6>
+                            <div class="d-flex flex-column gap-2">
+                                <p class="mb-1">
+                                    <i class="bi bi-eye me-2"></i>
+                                    <strong>Просмотры:</strong> {{ ad.views_count }}
+                                </p>
+                                <p class="mb-1">
+                                    <i class="bi bi-calendar me-2"></i>
+                                    <strong>Опубликовано:</strong> {{ ad.created_at|date:"d.m.Y H:i" }}
+                                </p>
+                                <p class="mb-0">
+                                    <i class="bi bi-arrow-clockwise me-2"></i>
+                                    <strong>Обновлено:</strong> {{ ad.updated_at|date:"d.m.Y H:i" }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Описание -->
+                <div class="mb-4">
+                    <h5 class="gradient-text mb-3">
+                        <i class="bi bi-card-text me-2"></i>Описание
+                    </h5>
+                    <div class="bg-dark rounded-3 p-4">
+                        {{ ad.description|safe }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Отзывы (без изменений) -->
+        {% if reviews %}
+            <div class="card glass">
+                <div class="card-header">
+                    <h5 class="mb-0 gradient-text">
+                        <i class="bi bi-star me-2"></i>Отзывы о продавце
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% for review in reviews %}
+                        <div class="border-bottom pb-3 mb-3" style="border-color: var(--border) !important;">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <div class="d-flex align-items-center mb-1">
+                                        <strong class="me-2">👤 {{ review.author.username }}</strong>
+                                        <div class="rating-stars">
+                                            {{ review.get_rating_display }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <small class="text-secondary">{{ review.created_at|date:"d.m.Y" }}</small>
+                            </div>
+                            <p class="mb-0 text-secondary">{{ review.comment }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Боковая панель (без изменений) -->
+    <div class="col-lg-4">
+        <!-- Продавец -->
+        <div class="card glass mb-4">
+            <div class="card-header">
+                <h5 class="mb-0 gradient-text">
+                    <i class="bi bi-person me-2"></i>Продавец
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                {% if ad.author.avatar %}
+                    <img src="{{ ad.author.avatar.url }}"
+                         class="rounded-circle mb-3 border border-3 border-primary"
+                         width="100" height="100"
+                         alt="{{ ad.author.username }}"
+                         style="object-fit: cover;"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-3 border border-3 border-primary d-none"
+                         style="width: 100px; height: 100px;">
+                        <span class="text-white fw-bold fs-3">{{ ad.author.username|first|upper }}</span>
+                    </div>
+                {% else %}
+                    <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-3 border border-3 border-primary"
+                         style="width: 100px; height: 100px;">
+                        <span class="text-white fw-bold fs-3">{{ ad.author.username|first|upper }}</span>
+                    </div>
+                {% endif %}
+
+                <h5 class="mb-2">{{ ad.author.username }}</h5>
+                <p class="text-secondary small">
+                    <i class="bi bi-calendar me-1"></i>На сайте с {{ ad.author.date_joined|date:"d.m.Y" }}
+                </p>
+
+                {% if ad.author.rating > 0 %}
+                    <div class="mb-3">
+                        <div class="rating-stars h5 mb-1">
+                            {% with ''|center:ad.author.rating as range %}
+                                {% for _ in range %}⭐{% endfor %}
+                            {% endwith %}
+                        </div>
+                        <small class="text-secondary">
+                            {{ ad.author.rating|floatformat:1 }} ({{ ad.author.reviews_count }} отзывов)
+                        </small>
+                    </div>
+                {% else %}
+                    <p class="text-secondary small mb-3">
+                        <i class="bi bi-chat-quote me-1"></i>Пока нет отзывов
+                    </p>
+                {% endif %}
+
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary">
+                        <i class="bi bi-chat-dots me-2"></i>Написать сообщение
+                    </button>
+                    {% if user.is_authenticated and user != ad.author %}
+                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#reviewModal">
+                            <i class="bi bi-star me-2"></i>Оставить отзыв
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Действия -->
+        <div class="card glass">
+            <div class="card-body">
+                {% if user.is_authenticated %}
+                    <form method="post" action="{% url 'ads:toggle_favorite' ad.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn {% if is_favorite %}btn-warning{% else %}btn-outline-warning{% endif %} w-100 mb-2">
+                            <i class="bi bi-{% if is_favorite %}heart-fill{% else %}heart{% endif %} me-2"></i>
+                            {% if is_favorite %}В избранном{% else %}В избранное{% endif %}
+                        </button>
+                    </form>
+                {% endif %}
+
+                {% if user == ad.author %}
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'ads:ad_edit' ad.pk %}" class="btn btn-outline-primary">
+                            <i class="bi bi-pencil me-2"></i>Редактировать
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно отзыва -->
+{% if review_form %}
+<div class="modal fade" id="reviewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h5 class="modal-title gradient-text">
+                    <i class="bi bi-star me-2"></i>Оставить отзыв
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'ads:add_review' ad.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    {{ review_form|crispy }}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">
+                        <i class="bi bi-x me-2"></i>Отмена
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i>Отправить отзыв
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+// Функции для карусели
+function showSlide(index) {
+    const carousel = new bootstrap.Carousel(document.getElementById('adCarousel'));
+    carousel.to(index);
+
+    // Обновляем активные миниатюры
+    document.querySelectorAll('.img-thumbnail').forEach((thumb, i) => {
+        if (i === index) {
+            thumb.classList.add('border-primary');
+            thumb.classList.remove('border-secondary');
+        } else {
+            thumb.classList.remove('border-primary');
+            thumb.classList.add('border-secondary');
+        }
+    });
+}
+
+// Анимация появления
+document.addEventListener('DOMContentLoaded', function() {
+    const elements = document.querySelectorAll('.fade-in-up');
+    elements.forEach((el, index) => {
+        el.style.animationDelay = `${index * 0.1}s`;
+    });
+
+    // Обработка ошибок загрузки изображений
+    document.querySelectorAll('img').forEach(img => {
+        img.addEventListener('error', function() {
+            console.log('Ошибка загрузки изображения:', this.src);
+        });
+    });
+});
+</script>
+{% endblock %}

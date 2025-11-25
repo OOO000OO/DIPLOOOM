@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}
+    {% if edit %}✏️ Редактировать объявление{% else %}➕ Добавить объявление{% endif %} - SHMAvito
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center fade-in-up">
+    <div class="col-lg-8">
+        <div class="card glass">
+            <div class="card-header">
+                <h4 class="mb-0 gradient-text">
+                    <i class="bi bi-{% if edit %}pencil{% else %}plus{% endif %}-circle me-2"></i>
+                    {% if edit %}Редактировать объявление{% else %}Создать новое объявление{% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="adForm">
+                    {% csrf_token %}
+
+                    <!-- Основная информация -->
+                    <div class="row">
+                        <div class="col-md-8">
+                            {{ form.title|as_crispy_field }}
+                        </div>
+                        <div class="col-md-4">
+                            {{ form.category|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Тип и цена -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.ad_type|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.price|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Местоположение -->
+                    {{ form.location|as_crispy_field }}
+
+                    <!-- Описание -->
+                    <div class="mb-4">
+                        {{ form.description|as_crispy_field }}
+                    </div>
+
+                    <!-- Дополнительные опции -->
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            {{ form.is_negotiable }}
+                            <label class="form-check-label" for="{{ form.is_negotiable.id_for_label }}">
+                                <i class="bi bi-chat-dots me-2"></i>Торг уместен
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Загрузка изображений -->
+                    <div class="mb-4">
+                        <label for="images" class="form-label fw-bold">
+                            <i class="bi bi-images me-2"></i>Изображения объявления
+                        </label>
+                        <input type="file" class="form-control" id="images" name="images" multiple accept="image/*" required>
+                        <div class="form-text text-secondary">
+                            📷 Можно загрузить несколько изображений. Первое изображение будет отображаться как главное.
+                            Поддерживаемые форматы: JPG, JPEG, PNG, GIF.
+                        </div>
+
+                        <!-- Preview изображений -->
+                        <div id="imagePreview" class="row mt-3 g-2">
+                            <div class="col-12">
+                                <p class="text-secondary mb-2" id="previewText" style="display: none;">Предпросмотр загруженных изображений:</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Кнопки -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="{% url 'ads:ad_list' %}" class="btn btn-outline-primary me-md-2">
+                            <i class="bi bi-arrow-left me-2"></i>Назад
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            {% if edit %}
+                                <i class="bi bi-check-circle me-2"></i>Сохранить изменения
+                            {% else %}
+                                <i class="bi bi-rocket-takeoff me-2"></i>Опубликовать объявление
+                            {% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Preview загружаемых изображений
+document.getElementById('images').addEventListener('change', function(e) {
+    const preview = document.getElementById('imagePreview');
+    const previewText = document.getElementById('previewText');
+
+    // Очищаем предыдущий preview, кроме текста
+    const previewItems = preview.querySelectorAll('.preview-item');
+    previewItems.forEach(item => item.remove());
+
+    const files = e.target.files;
+
+    if (files.length > 0) {
+        previewText.style.display = 'block';
+    } else {
+        previewText.style.display = 'none';
+    }
+
+    for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+
+        // Проверяем тип файла
+        if (!file.type.startsWith('image/')) {
+            alert('❌ Файл "' + file.name + '" не является изображением!');
+            continue;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+            const col = document.createElement('div');
+            col.className = 'col-6 col-md-4 col-lg-3 preview-item';
+            col.innerHTML = `
+                <div class="card border-0">
+                    <img src="${e.target.result}"
+                         class="card-img-top rounded"
+                         style="height: 120px; object-fit: cover; width: 100%;"
+                         alt="Preview ${i + 1}"
+                         onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEyMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMzQzNTM5Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk0YTNiOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg=='">
+                    <div class="card-body p-2 text-center">
+                        <small class="text-secondary d-block">${file.name}</small>
+                        <small class="text-info">${i === 0 ? '🏷️ Главное' : '📷'}</small>
+                    </div>
+                </div>
+            `;
+            preview.appendChild(col);
+        };
+
+        reader.onerror = function() {
+            console.error('Ошибка чтения файла:', file.name);
+        };
+
+        reader.readAsDataURL(file);
+    }
+});
+
+// Валидация формы
+document.getElementById('adForm').addEventListener('submit', function(e) {
+    const imagesInput = document.getElementById('images');
+    const files = imagesInput.files;
+
+    // Проверяем, что загружены только изображения
+    for (let i = 0; i < files.length; i++) {
+        if (!files[i].type.startsWith('image/')) {
+            e.preventDefault();
+            alert('❌ Пожалуйста, загружайте только изображения (JPG, PNG, GIF)!');
+            return false;
+        }
+    }
+
+    // Проверяем, что загружено хотя бы одно изображение
+    if (files.length === 0) {
+        e.preventDefault();
+        alert('📷 Пожалуйста, загрузите хотя бы одно изображение для объявления');
+        return false;
+    }
+
+    return true;
+});
+
+// Показываем информацию о загрузке
+document.addEventListener('DOMContentLoaded', function() {
+    const imagesInput = document.getElementById('images');
+    imagesInput.addEventListener('click', function() {
+        console.log('Загрузка изображений...');
+    });
+});
+</script>
+
+<style>
+.preview-item .card {
+    transition: transform 0.2s ease;
+}
+
+.preview-item .card:hover {
+    transform: scale(1.05);
+}
+
+#imagePreview .col-6 {
+    margin-bottom: 1rem;
+}
+</style>
+{% endblock %}
